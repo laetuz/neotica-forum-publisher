@@ -23,6 +23,7 @@ import id.neotica.forumpublisher.domain.PublishImage
 import id.neotica.forumpublisher.domain.PublishRequest
 import id.neotica.forumpublisher.domain.PublishResult
 import id.neotica.forumpublisher.domain.Slug
+import id.neotica.forumpublisher.domain.TopicRules
 import java.io.File
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -40,7 +41,8 @@ data class ComposerUiState(
     val title: String = "",
     val slug: String = "",
     val summary: String = "",
-    val topic: ForumTopic = ForumTopic.HOLOMARKET,
+    val topic: String = ForumTopic.HOLOMARKET.value,
+    val topicCustom: Boolean = false,
     val prefix: PostPrefix = PostPrefix.OPINION,
     val tags: String = "",
     val body: String = "",
@@ -90,13 +92,15 @@ class ComposerViewModel(
             persisted = draft
             slugTouched = draft.slug.isNotBlank()
             _bodyField.value = TextFieldValue(draft.body)
+            val loadedTopic = draft.topic.trim().ifBlank { ForumTopic.HOLOMARKET.value }
             _ui.update {
                 it.copy(
                     loading = false,
                     title = draft.title,
                     slug = draft.slug,
                     summary = draft.summary,
-                    topic = ForumTopic.resolve(draft.topic),
+                    topic = loadedTopic,
+                    topicCustom = ForumTopic.fromValue(loadedTopic) == null,
                     prefix = PostPrefix.resolve(draft.prefix),
                     tags = draft.tags,
                     body = draft.body,
@@ -122,7 +126,7 @@ class ComposerViewModel(
         title = state.title,
         slug = state.slug,
         summary = state.summary,
-        topic = state.topic.value,
+        topic = state.topic.trim(),
         prefix = state.prefix.value,
         tags = state.tags,
         body = state.body,
@@ -231,8 +235,25 @@ class ComposerViewModel(
         scheduleSave()
     }
 
-    fun onTopicChange(topic: ForumTopic) {
-        _ui.update { it.copy(topic = topic) }
+    fun onPresetTopicSelected(topic: ForumTopic) {
+        _ui.update { it.copy(topic = topic.value, topicCustom = false) }
+        scheduleSave()
+    }
+
+    fun onCustomTopicSelected() {
+        _ui.update { state ->
+            val startBlank = ForumTopic.fromValue(state.topic) != null
+            state.copy(
+                topic = if (startBlank) "" else state.topic,
+                topicCustom = true,
+            )
+        }
+        scheduleSave()
+    }
+
+    fun onCustomTopicChange(raw: String) {
+        val singleLine = raw.replace('\n', ' ').replace('\r', ' ')
+        _ui.update { it.copy(topic = singleLine.take(TopicRules.MAX_LENGTH + 5), topicCustom = true) }
         scheduleSave()
     }
 
@@ -440,6 +461,9 @@ class ComposerViewModel(
         state.title.isBlank() -> "Title is required."
         !Slug.isValid(state.slug.trim()) ->
             "Slug must use lowercase letters, digits and single hyphens (for example why-holo-ui-aged-well)."
+        !TopicRules.isValid(state.topic) ->
+            if (state.topic.isBlank()) "Topic is required." else
+                "Topic can use letters, digits, spaces and & + / . _ - (max ${TopicRules.MAX_LENGTH} characters)."
         state.summary.isBlank() -> "Summary is required so the post shows up nicely on /forum."
         state.date.isBlank() -> "Pick a date."
         state.author.isBlank() -> "Author is required."
@@ -466,7 +490,7 @@ class ComposerViewModel(
                 routeOverride = state.slug.trim(),
                 title = state.title.trim(),
                 summary = state.summary.trim(),
-                topic = state.topic.value,
+                topic = TopicRules.normalize(state.topic),
                 tags = state.tags,
                 prefix = state.prefix.value,
                 author = state.author.trim(),

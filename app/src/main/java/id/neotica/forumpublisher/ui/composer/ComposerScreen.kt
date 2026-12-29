@@ -101,6 +101,7 @@ import id.neotica.forumpublisher.domain.ForumTopic
 import id.neotica.forumpublisher.domain.PostPrefix
 import id.neotica.forumpublisher.domain.PublishMode
 import id.neotica.forumpublisher.domain.Slug
+import id.neotica.forumpublisher.domain.TopicRules
 import id.neotica.forumpublisher.media.ImageCompressor
 import id.neotica.forumpublisher.ui.theme.NeoticaAccent
 import id.neotica.forumpublisher.ui.theme.NeoticaBackground
@@ -526,7 +527,7 @@ private fun MetadataSection(
                         fontWeight = FontWeight.SemiBold,
                     )
                     Text(
-                        text = "${ui.topic.value} · ${ui.prefix.value} · ${ui.date}",
+                        text = "${ui.topic.ifBlank { "No topic" }} · ${ui.prefix.value} · ${ui.date}",
                         style = MaterialTheme.typography.bodySmall,
                         color = NeoticaTextSecondary,
                         maxLines = 1,
@@ -587,7 +588,7 @@ private fun MetadataSection(
                         modifier = Modifier.fillMaxWidth(),
                     ) {
                         OutlinedTextField(
-                            value = ui.topic.value,
+                            value = ui.topic.ifBlank { if (ui.topicCustom) "Custom topic…" else "Select a topic" },
                             onValueChange = {},
                             readOnly = true,
                             label = { Text("Topic") },
@@ -604,13 +605,43 @@ private fun MetadataSection(
                                 DropdownMenuItem(
                                     text = { Text(topic.value) },
                                     onClick = {
-                                        viewModel.onTopicChange(topic)
+                                        viewModel.onPresetTopicSelected(topic)
                                         topicExpanded = false
                                     },
                                     contentPadding = ExposedDropdownMenuDefaults.ItemContentPadding,
                                 )
                             }
+                            HorizontalDivider(color = NeoticaBorder)
+                            DropdownMenuItem(
+                                text = { Text("Custom topic…") },
+                                onClick = {
+                                    viewModel.onCustomTopicSelected()
+                                    topicExpanded = false
+                                },
+                                contentPadding = ExposedDropdownMenuDefaults.ItemContentPadding,
+                            )
                         }
+                    }
+
+                    if (ui.topicCustom) {
+                        val topicInvalid = ui.topic.isNotBlank() && !TopicRules.isValid(ui.topic)
+                        OutlinedTextField(
+                            value = ui.topic,
+                            onValueChange = viewModel::onCustomTopicChange,
+                            modifier = Modifier.fillMaxWidth(),
+                            label = { Text("Custom topic") },
+                            singleLine = true,
+                            isError = topicInvalid,
+                            supportingText = {
+                                Text(
+                                    if (topicInvalid) {
+                                        "Use letters, digits, spaces and & + / . _ - (max ${TopicRules.MAX_LENGTH} characters)."
+                                    } else {
+                                        "Shown under All Topics right away; its own filter tab appears after the website is updated to list topics dynamically."
+                                    },
+                                )
+                            },
+                        )
                     }
 
                     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -947,7 +978,7 @@ private fun PreviewPane(ui: ComposerUiState) {
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                ImageBadge(ui.topic.value)
+                ImageBadge(ui.topic.ifBlank { "No topic" })
                 ImageBadge(ui.prefix.value)
                 if (ui.date.isNotBlank()) ImageBadge(ui.date)
             }

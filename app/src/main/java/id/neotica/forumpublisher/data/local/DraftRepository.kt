@@ -63,7 +63,7 @@ class DraftRepository(
                 title = title,
                 slug = slug,
                 summary = summary,
-                topic = ForumTopic.resolve(topic).value,
+                topic = topic.trim().ifBlank { ForumTopic.HOLOMARKET.value },
                 prefix = PostPrefix.resolve(prefix).value,
                 tags = tags,
                 body = body,

@@ -65,8 +65,8 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import id.neotica.forumpublisher.NeoticaForumApp
 import id.neotica.forumpublisher.data.local.DraftEntity
 import id.neotica.forumpublisher.domain.ForumPaths
-import id.neotica.forumpublisher.domain.ForumTopic
 import id.neotica.forumpublisher.domain.PublishedPost
+import id.neotica.forumpublisher.domain.TopicRules
 import id.neotica.forumpublisher.ui.theme.NeoticaAccent
 import id.neotica.forumpublisher.ui.theme.NeoticaBackground
 import id.neotica.forumpublisher.ui.theme.NeoticaBorder
@@ -134,6 +134,10 @@ private fun HomeScreen(
     onOpenSettings: () -> Unit,
 ) {
     var draftPendingDelete by remember { mutableStateOf<DraftEntity?>(null) }
+    val publishedPosts = (publishedState as? PublishedUiState.Success)?.posts.orEmpty()
+    val availableTopics = remember(drafts, publishedPosts) {
+        TopicRules.availableTopics(drafts.map { it.topic } + publishedPosts.map { it.frontmatter.topic })
+    }
 
     Scaffold(
         containerColor = NeoticaBackground,
@@ -187,10 +191,14 @@ private fun HomeScreen(
                     )
                 }
             }
-            TopicFilterRow(selectedTopic = selectedTopic, onTopicSelected = onTopicSelected)
+            TopicFilterRow(
+                selectedTopic = selectedTopic,
+                topics = availableTopics,
+                onTopicSelected = onTopicSelected,
+            )
             when (selectedTab) {
                 HomeTab.DRAFTS -> DraftsTab(
-                    drafts = drafts.filter { selectedTopic == null || it.topic == selectedTopic },
+                    drafts = drafts.filter { TopicRules.matches(it.topic, selectedTopic) },
                     onOpenDraft = onOpenDraft,
                     onDeleteRequest = { draftPendingDelete = it },
                 )
@@ -250,6 +258,7 @@ private fun HomeScreen(
 @Composable
 private fun TopicFilterRow(
     selectedTopic: String?,
+    topics: List<String>,
     onTopicSelected: (String?) -> Unit,
 ) {
     LazyRow(
@@ -259,11 +268,11 @@ private fun TopicFilterRow(
         item(key = "all") {
             TopicChip(label = "All", selected = selectedTopic == null, onClick = { onTopicSelected(null) })
         }
-        items(ForumTopic.all, key = { it.value }) { topic ->
+        items(topics, key = { it.lowercase() }) { topic ->
             TopicChip(
-                label = topic.value,
-                selected = selectedTopic == topic.value,
-                onClick = { onTopicSelected(topic.value) },
+                label = topic,
+                selected = selectedTopic != null && selectedTopic.equals(topic, ignoreCase = true),
+                onClick = { onTopicSelected(topic) },
             )
         }
     }
@@ -443,7 +452,7 @@ private fun PublishedTab(
         }
 
         is PublishedUiState.Success -> {
-            val posts = state.posts.filter { selectedTopic == null || it.frontmatter.topic == selectedTopic }
+            val posts = state.posts.filter { TopicRules.matches(it.frontmatter.topic, selectedTopic) }
             PullToRefreshBox(
                 isRefreshing = isRefreshing,
                 onRefresh = onRefresh,

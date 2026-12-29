@@ -5,7 +5,7 @@ An Android app (Kotlin + Jetpack Compose) for writing, previewing, editing, and 
 ## Features
 
 - **Drafts & Published home** — local Room-backed drafts with topic filters, plus a pull-to-refresh list of published posts loaded from GitHub.
-- **Post composer** — collapsible metadata section (title, slug, summary, topic, prefix chips, tags, date picker, sticky, cover image + banner toggle), Markdown editor with a formatting toolbar (`H2`, `H3`, **Bold**, *Italic*, Quote, Code, Link, Insert Image), and a live preview in the Dark Neotica Indigo theme.
+- **Post composer** — collapsible metadata section (title, slug, summary, topic dropdown with the five presets plus a **Custom topic…** text field, prefix chips, tags, date picker, sticky, cover image + banner toggle), Markdown editor with a formatting toolbar (`H2`, `H3`, **Bold**, *Italic*, Quote, Code, Link, Insert Image), and a live preview in the Dark Neotica Indigo theme.
 - **On-device image pipeline** — Android Photo Picker → EXIF-aware decode → downscale to max 1280px → WebP quality 82 on Android 11+ (JPEG fallback on older encoders) → compressed size badge shown per attachment.
 - **Atomic publishing** — the markdown file and every queued image are uploaded as blobs and committed together in **one Git commit** via the Git Data API, so Cloudflare Pages runs one build instead of several.
 - **Two publish modes** — *Direct to main* (instant deploy) or *PR from production* (commit to `production`, then open or update a PR into `main`).
@@ -41,6 +41,8 @@ show_cover: true
 ```
 
 `image` and `show_cover` are omitted when no cover image is set, and `tags` is omitted when empty.
+
+`topic` normally uses one of the five presets (`HoloMarket`, `Neoverse`, `MiniDroid`, `Legacy Android`, `Ecosystem`), but the composer also offers **Custom topic…** for YAML-safe single-line values (letters, digits, spaces and `& + / . _ -`, max 40 characters). Drafts/Published topic filter chips automatically include every custom topic present in your drafts or published posts, and the website's `/forum` filter tabs pick up custom topics from posts automatically.
 
 ## GitHub token setup
 
