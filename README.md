@@ -66,6 +66,32 @@ Or open the project folder in Android Studio.
 - `minSdk`: 28 (Android 9), `targetSdk` / `compileSdk`: 36
 - WebP encoding (`WEBP_LOSSY`, quality 82) is used on Android 11 (API 30)+; Android 9–10 fall back to JPEG quality 85.
 
+## CI/CD
+
+- **`.github/workflows/ci.yml`** — runs on every push to `main` and on pull requests: JDK 17, Android SDK 36, `testDebugUnitTest`, `lintDebug`, `assembleDebug`, uploads test reports and the debug APK as workflow artifacts. No secrets required.
+- **`.github/workflows/release.yml`** — runs on tag pushes matching `v*` or manually from the Actions tab (`Release` → `Run workflow` with a version input, optional pre-release flag):
+  - Builds a signed release APK (`versionName` from the tag/input without the leading `v`, `versionCode` from the workflow run number).
+  - Verifies the APK signature with `apksigner` before publishing.
+  - Creates a GitHub Release with auto-generated notes and attaches `neotica-forum-publisher-v<version>.apk` (re-running the workflow for the same tag replaces the asset).
+
+Required repository secrets (Settings → Secrets and variables → Actions):
+
+| Secret | Value |
+|---|---|
+| `ANDROID_KEYSTORE_BASE64` | `base64` of the release keystore (`.jks`) |
+| `ANDROID_KEYSTORE_PASSWORD` | keystore password |
+| `ANDROID_KEY_ALIAS` | key alias (e.g. `neotica-forum-publisher`) |
+| `ANDROID_KEY_PASSWORD` | key password |
+
+The release signing config is read from the environment, so `assembleRelease` uses it only when all four `ANDROID_KEYSTORE_PATH`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD` variables are set locally (otherwise the release build is unsigned). Keep the keystore file and its credentials backed up somewhere safe outside the repository — losing them prevents updating releases under the same signing identity. `.gitignore` excludes `*.jks` / `*.keystore`.
+
+Cutting a release:
+
+```bash
+git tag v1.0.0
+git push origin v1.0.0
+```
+
 ## Project structure
 
 ```
