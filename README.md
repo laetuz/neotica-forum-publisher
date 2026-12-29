@@ -65,6 +65,7 @@ Or open the project folder in Android Studio.
 - `applicationId`: `id.neotica.forumpublisher`
 - `minSdk`: 28 (Android 9), `targetSdk` / `compileSdk`: 36
 - WebP encoding (`WEBP_LOSSY`, quality 82) is used on Android 11 (API 30)+; Android 9–10 fall back to JPEG quality 85.
+- Release builds use R8 (`isMinifyEnabled = true`) and resource shrinking (`isShrinkResources = true`), reducing the release APK from ~48 MB to ~3.8 MB. `proguard-rules.pro` keeps our `kotlinx.serialization` DTO serializers and silences Markwon's optional SVG/GIF decoders (not bundled).
 
 ## CI/CD
 
