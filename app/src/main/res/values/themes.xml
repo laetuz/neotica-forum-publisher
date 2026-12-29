@@ -1,0 +1,8 @@
+<resources>
+    <style name="Theme.NeoticaForumPublisher" parent="android:style/Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/neotica_background</item>
+        <item name="android:statusBarColor">@color/neotica_background</item>
+        <item name="android:navigationBarColor">@color/neotica_background</item>
+        <item name="android:windowLightStatusBar">false</item>
+    </style>
+</resources>
